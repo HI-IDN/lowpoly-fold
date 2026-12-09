@@ -13,7 +13,7 @@ on in one step and share its number, so a step is one number on the Cricut label
 the side. Among pieces nearly as far as the farthest (`SLACK_MM`), one that glues onto the
 pieces already on wins, so the build stays in one place instead of hopping round the model.
 
-    python -m src.lowpoly_pdf_to_svg.assembly --fold3d data/<p>/fold3d.json
+    python -m lowpoly_pdf_to_svg.assembly --fold3d data/<p>/fold3d.json
 writes data/<p>/assembly.json (steps for the viewer's Assembly player) and assembly.csv.
 """
 
