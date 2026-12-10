@@ -497,7 +497,7 @@ class HeadFitter:
         def best(scale):
             """Best pose: most head room among poses whose card stays out of the chest."""
             top = None
-            for tip in (0,):                                     # upright: Helga, 2026-11-04
+            for tip in (0,):                                     # upright only
                 self.samples = upright @ _pitch(tip).T
                 for relief in (10.0, 15.0, 20.0):                # face close behind the eye openings
                     for dz in (-8.0, 0.0, 8.0):                  # a little up or down in the opening
@@ -527,8 +527,8 @@ class HeadFitter:
                    depth=range(-10, 61, 5), drop=range(40, -121, -5)) -> tuple[float, np.ndarray, float, str]:
         """Smallest scale, from the eye scale up, at which the whole head stays inside the card
         (head room >= clearance) with the card at most TORSO_GIVE_MM into the shoulders. The mask
-        rests as low as it can: on the crown or on the shoulders, whichever it meets first
-        (Helga, 2026-11-04). Returns scale, pupil midpoint, head room and what the mask rests on."""
+        rests as low as it can: on the crown or on the shoulders, whichever it meets first.
+        Returns scale, pupil midpoint, head room and what the mask rests on."""
         centres = np.array([h.mean(0) for h in holes])
         mid = np.array([0.0, centres[:, 1].mean(), centres[:, 2].mean()])
         scale = self.head.size.eye_distance / 2 / ((centres[1, 0] - centres[0, 0]) / 2)
