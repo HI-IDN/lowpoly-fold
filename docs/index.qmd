@@ -9,30 +9,6 @@ usually means a misread number or a mis-traced line, so the fold-up is a check o
 not only on the sheet. The folded model also drives a local 3D viewer, and it is the input of
 [lowpoly-unfold](https://github.com/HI-IDN/lowpoly-unfold) (generated tabs, build order, head fit, re-cut pieces).
 
-## Install
+## Where it fits
 
-```sh
-git clone https://github.com/HI-IDN/lowpoly-fold.git
-cd lowpoly-fold
-make install        # pip install -e .; pulls lowpoly-trace from GitHub
-```
-
-Or work from clones side by side without installing: `make TRACE=../lowpoly-trace` puts both
-`src/` folders on the Python path.
-
-## Quick start
-
-```sh
-make example        # trace lowpoly-trace's synthetic example into example/
-make                # fold it: example/fold3d.obj, fold3d.json and the glue tables
-make view           # the folded model beside the pattern, on localhost
-lowpoly-fold        # one command, one subcommand per stage
-```
-
-For your own model, trace it with lowpoly-trace first, then
-`make CONFIG=/path/to/data/<model>/<model>.yaml`.
-
-## Related
-
-- [lowpoly-trace](https://hi-idn.github.io/lowpoly-trace/): PDF template to Inkscape/Cricut SVG (required).
-- [lowpoly-unfold](https://github.com/HI-IDN/lowpoly-unfold): generated tabs, build order, head fit and re-cut pieces from the folded model.
+lowpoly-fold is the **fold** stage of the [lowpoly](https://hi-idn.github.io/lowpoly/) pipeline: it reads the traced SVG from [lowpoly-trace](https://hi-idn.github.io/lowpoly-trace/) and writes `fold3d.json` and an OBJ, which [lowpoly-unfold](https://hi-idn.github.io/lowpoly-unfold/) reworks into a new template. See [Install](install.qmd) and [Quickstart](quickstart.qmd).

@@ -1,0 +1,14 @@
+---
+title: "Quickstart"
+---
+
+
+```sh
+make example        # trace lowpoly-trace's synthetic example into example/
+make                # fold it: example/fold3d.obj, fold3d.json and the glue tables
+make view           # the folded model beside the pattern, on localhost
+lowpoly-fold        # one command, one subcommand per stage
+```
+
+For your own model, trace it with lowpoly-trace first, then
+`make CONFIG=/path/to/data/<model>/<model>.yaml`.
