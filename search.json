@@ -1,0 +1,96 @@
+[
+  {
+    "objectID": "install.html",
+    "href": "install.html",
+    "title": "Install",
+    "section": "",
+    "text": "git clone https://github.com/HI-IDN/lowpoly-fold.git\ncd lowpoly-fold\nmake install        # pip install -e .; pulls lowpoly-trace from GitHub\nOr work from clones side by side without installing: make TRACE=../lowpoly-trace puts both src/ folders on the Python path.\nPython 3.10 or newer. To run the whole pipeline instead, install the lowpoly umbrella.",
+    "crumbs": [
+      "Home",
+      "Getting started",
+      "Install"
+    ]
+  },
+  {
+    "objectID": "quickstart.html",
+    "href": "quickstart.html",
+    "title": "Quickstart",
+    "section": "",
+    "text": "make example        # trace lowpoly-trace's synthetic example into example/\nmake                # fold it: example/fold3d.obj, fold3d.json and the glue tables\nmake view           # the folded model beside the pattern, on localhost\nlowpoly-fold        # one command, one subcommand per stage\nFor your own model, trace it with lowpoly-trace first, then make CONFIG=/path/to/data/&lt;model&gt;/&lt;model&gt;.yaml.",
+    "crumbs": [
+      "Home",
+      "Getting started",
+      "Quickstart"
+    ]
+  },
+  {
+    "objectID": "reference.html",
+    "href": "reference.html",
+    "title": "Reference",
+    "section": "",
+    "text": "make (or python -m lowpoly_fold.fold3d --config …) folds the traced pieces into data/&lt;project&gt;/fold3d.obj and its tables. A cold build of a large model takes about half an hour, so later runs reuse earlier work. On Bowser (4 cores), a warm run that moves every unit takes about 4.5 minutes, and a run after a one-unit edit takes about 5 seconds.\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n--gape\n3.0\nLet go of a glue whose ends stay this far apart (mm)\n\n\n--anneal\n5\nCycles of hard then easy fold pull after the build\n\n\n--cold\noff\nIgnore saved poses and caches and place every piece from scratch (COLD=1 in Make)\n\n\n--rejoin\noff\nLet the join move every unit, not only the units changed since the saved pose (REJOIN=1 in Make)\n\n\n\nMirror twins (pieces whose faces mirror each other) are pulled towards mirrored poses while the glue settles. Twins still far from mirrored after that are snapped: the side with more open glues is laid exactly onto the mirror image of the other, worst pair first, and the glue settles again (mirror snap in the log). A flap whose sides match a tab on its twin is marked as a tab too, so twins keep the same surface (the traced shape is not changed).\n\n\nAfter tracing a project SVG, make also writes the viewer data:\nmake CONFIG=data/&lt;project&gt;/&lt;project&gt;.yaml\nThe target writes fold3d.obj and fold3d.mtl, a PNG preview, glue and inspection CSV files, and fold3d.json. The JSON is the correspondence data for app/fold3d-viewer.html: each entry in faces has an id such as piece-04-01/0, its SVG piece ID, the folded OBJ vertex indices (v), and the same face corners in the SVG’s flat document coordinates (flat, in millimetres). Each OBJ face is emitted in this same piece and face order. The viewer uses that shared identity to highlight the matching piece in both views; glues carries the paired edge numbers and folded gap status. This JSON is generated from the traced SVG and folded geometry, so regenerate it whenever the source SVG or fold corrections change.\nTo inspect the correspondence locally, run make view after the fold finishes and open the URL printed by Make. The viewer is static HTML and needs no server-side component.\n\n\n\nThe glue is planned in three stages, and fold3d.py folds in the same order:\n\nBy cardstock. Pieces are split by their material.\nGlue units. Within one cardstock, pieces tied by a numbered glue (a tab onto a face) form one glue unit. A piece with no glue to another piece of its colour is a unit of its own. Each unit is folded on its own.\nJoins. The glues between units of different cardstocks close last, by moving whole units.\n\nmake plan writes the plan in a few seconds from &lt;project&gt;.svg, without folding; when a fold3d-glue.csv from an earlier fold is there, its statuses fill the closes columns. A full fold writes the same files.\n\n\n\n\n\n\n\n\nFile\nOne row per\nColumns\n\n\n\n\nfold3d-units.csv\nglue unit\nunit (&lt;cardstock&gt;-NN, largest first), material, pieces, glues inside the unit, closes, piece_ids\n\n\nfold3d-joins.csv\npair of units with glues between them\nunit_a, unit_b, materials, glues, closes, numbers (PDF numbers)\n\n\n\nfold3d-glue.csv has a stage column: unit for a glue inside one unit, join for one between units. Next steps, folding only changed units and joining on demand, are tracked in issue #37.\n\n\n\n\nSame-cardstock components. The glue units of the plan above, each folded on its own as a subassembly. Glues between cardstocks are then closed by moving whole components, with local refinement around the joins. A join that cannot close stays open and is reported in fold3d-glue.csv. It is never forced.\nfold3d-components.json caches each component’s pose. Its key covers the component’s traced geometry, tab marks and internal glues, so an edit only rebuilds the components it touches.\nfold3d-state.npz is a pose checkpoint for the whole model. The first warm run falls back to the previous fold3d.json. Vertices are matched by piece id and flat position, rounded to 0.01 mm. When at least 70 % match, their 3D positions are reused, and new or moved vertices are placed by aligning their piece to its unchanged corners. The piece-by-piece placement is then skipped.\nOnly changed units move in the join. The checkpoint also records the glues between units. On a warm run, the join moves only the units that were rebuilt, plus the units whose glues to other units changed. Every other unit keeps its saved pose. With nothing changed, the join does no work. --rejoin moves every unit again, and so does a first run from fold3d.json, which has no join record.\nThe join solve is sparse. Each join glue ties only two units, so finite differences are grouped by unit and the solve reads only the corners at the joins. The fold-pull cycles stop early once a cycle changes neither the wrong-fold count nor the closed-glue count.\nLog lines start with the elapsed time ([mm:ss]).\nA missing, unreadable or poorly matching cache falls back to a cold build. Both caches are written only after a successful run, and Git ignores them.\nfold3d-tab-overrides.json (optional, hand-kept) maps a face piece-PP-NN/k to true (glue tab) or false (body) where the automatic tab marking got it wrong. The viewer keeps the same overrides while you edit.",
+    "crumbs": [
+      "Home",
+      "Reference",
+      "Reference"
+    ]
+  },
+  {
+    "objectID": "reference.html#d-fold-up",
+    "href": "reference.html#d-fold-up",
+    "title": "Reference",
+    "section": "",
+    "text": "make (or python -m lowpoly_fold.fold3d --config …) folds the traced pieces into data/&lt;project&gt;/fold3d.obj and its tables. A cold build of a large model takes about half an hour, so later runs reuse earlier work. On Bowser (4 cores), a warm run that moves every unit takes about 4.5 minutes, and a run after a one-unit edit takes about 5 seconds.\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n--gape\n3.0\nLet go of a glue whose ends stay this far apart (mm)\n\n\n--anneal\n5\nCycles of hard then easy fold pull after the build\n\n\n--cold\noff\nIgnore saved poses and caches and place every piece from scratch (COLD=1 in Make)\n\n\n--rejoin\noff\nLet the join move every unit, not only the units changed since the saved pose (REJOIN=1 in Make)\n\n\n\nMirror twins (pieces whose faces mirror each other) are pulled towards mirrored poses while the glue settles. Twins still far from mirrored after that are snapped: the side with more open glues is laid exactly onto the mirror image of the other, worst pair first, and the glue settles again (mirror snap in the log). A flap whose sides match a tab on its twin is marked as a tab too, so twins keep the same surface (the traced shape is not changed).\n\n\nAfter tracing a project SVG, make also writes the viewer data:\nmake CONFIG=data/&lt;project&gt;/&lt;project&gt;.yaml\nThe target writes fold3d.obj and fold3d.mtl, a PNG preview, glue and inspection CSV files, and fold3d.json. The JSON is the correspondence data for app/fold3d-viewer.html: each entry in faces has an id such as piece-04-01/0, its SVG piece ID, the folded OBJ vertex indices (v), and the same face corners in the SVG’s flat document coordinates (flat, in millimetres). Each OBJ face is emitted in this same piece and face order. The viewer uses that shared identity to highlight the matching piece in both views; glues carries the paired edge numbers and folded gap status. This JSON is generated from the traced SVG and folded geometry, so regenerate it whenever the source SVG or fold corrections change.\nTo inspect the correspondence locally, run make view after the fold finishes and open the URL printed by Make. The viewer is static HTML and needs no server-side component.\n\n\n\nThe glue is planned in three stages, and fold3d.py folds in the same order:\n\nBy cardstock. Pieces are split by their material.\nGlue units. Within one cardstock, pieces tied by a numbered glue (a tab onto a face) form one glue unit. A piece with no glue to another piece of its colour is a unit of its own. Each unit is folded on its own.\nJoins. The glues between units of different cardstocks close last, by moving whole units.\n\nmake plan writes the plan in a few seconds from &lt;project&gt;.svg, without folding; when a fold3d-glue.csv from an earlier fold is there, its statuses fill the closes columns. A full fold writes the same files.\n\n\n\n\n\n\n\n\nFile\nOne row per\nColumns\n\n\n\n\nfold3d-units.csv\nglue unit\nunit (&lt;cardstock&gt;-NN, largest first), material, pieces, glues inside the unit, closes, piece_ids\n\n\nfold3d-joins.csv\npair of units with glues between them\nunit_a, unit_b, materials, glues, closes, numbers (PDF numbers)\n\n\n\nfold3d-glue.csv has a stage column: unit for a glue inside one unit, join for one between units. Next steps, folding only changed units and joining on demand, are tracked in issue #37.\n\n\n\n\nSame-cardstock components. The glue units of the plan above, each folded on its own as a subassembly. Glues between cardstocks are then closed by moving whole components, with local refinement around the joins. A join that cannot close stays open and is reported in fold3d-glue.csv. It is never forced.\nfold3d-components.json caches each component’s pose. Its key covers the component’s traced geometry, tab marks and internal glues, so an edit only rebuilds the components it touches.\nfold3d-state.npz is a pose checkpoint for the whole model. The first warm run falls back to the previous fold3d.json. Vertices are matched by piece id and flat position, rounded to 0.01 mm. When at least 70 % match, their 3D positions are reused, and new or moved vertices are placed by aligning their piece to its unchanged corners. The piece-by-piece placement is then skipped.\nOnly changed units move in the join. The checkpoint also records the glues between units. On a warm run, the join moves only the units that were rebuilt, plus the units whose glues to other units changed. Every other unit keeps its saved pose. With nothing changed, the join does no work. --rejoin moves every unit again, and so does a first run from fold3d.json, which has no join record.\nThe join solve is sparse. Each join glue ties only two units, so finite differences are grouped by unit and the solve reads only the corners at the joins. The fold-pull cycles stop early once a cycle changes neither the wrong-fold count nor the closed-glue count.\nLog lines start with the elapsed time ([mm:ss]).\nA missing, unreadable or poorly matching cache falls back to a cold build. Both caches are written only after a successful run, and Git ignores them.\nfold3d-tab-overrides.json (optional, hand-kept) maps a face piece-PP-NN/k to true (glue tab) or false (body) where the automatic tab marking got it wrong. The viewer keeps the same overrides while you edit.",
+    "crumbs": [
+      "Home",
+      "Reference",
+      "Reference"
+    ]
+  },
+  {
+    "objectID": "usage.html",
+    "href": "usage.html",
+    "title": "Guide",
+    "section": "",
+    "text": "Build order (assembly.json, played by the viewer’s Assemble button), head fit and generated tabs come from lowpoly-unfold.\nFor cutting the export on a Cricut, see Cutting on a Cricut in the lowpoly-trace docs.\nRe-cutting pieces from the folded mesh lives in lowpoly-unfold.",
+    "crumbs": [
+      "Home",
+      "Guide",
+      "Guide"
+    ]
+  },
+  {
+    "objectID": "usage.html#viewer",
+    "href": "usage.html#viewer",
+    "title": "Guide",
+    "section": "3D viewer and Piece Review",
+    "text": "3D viewer and Piece Review\napp/fold3d-viewer.html shows the folded model (fold3d.json) beside the flat pattern; picking a face in 3D shows that piece, cropped from its page when scans are available, and picking a piece in 2D lights up its faces. The models repository serves it with make review MODEL=&lt;model&gt; (local, with saving) and puts a read-only copy on its unlisted site with make site.\n\nCardstock filter shows one material in both views; Cardstock tint sets how strongly faces take the card colour.\nLabels switches between the PDF numbers and the Cricut labels from the export (short glue labels and piece numbers, mirror twins sharing a number in a circle or square); 3D numbers chooses which labels sit on the faces.\nFind takes a PDF glue number (the two pieces, glue edge in red), a Cricut label (the pieces carrying it) or a piece id (that piece and its twin); Show all pages goes back.\nIssues lists the pieces the fold flags for inspection (red: confirmed conflict, yellow: uncertain, green: reviewed and accepted); picking one marks the affected corners or edges in blue without changing the model.\nAssemble (when assembly.json is next to fold3d.json) builds the model in glue order: Play adds one step every 1.2 s, ◀ and ▶ go one piece back or forward (keys B and N, space plays or pauses, Home and End jump to the ends). Only the pieces glued so far are shown, the new one in blue, and the bar names it by its Cricut number with its frame (○□27 for a twin pair, △12 for a centre piece) and the pieces it glues onto. It works on a phone, where the buttons sit under the step text.\nMirror pairs steps through the twin pairs, worst first, with Back/Next (keys B and N); Edit pair… opens both in Piece Review.\nRight-click a face to Edit piece in Piece Review…, mark it as tab or surface (Save tab marks & re-glue writes the overrides and folds again), or Recut this piece; Make recut then runs make recut and opens the Cricut upload.\nThe split between the two views can be dragged or collapsed to either side.",
+    "crumbs": [
+      "Home",
+      "Guide",
+      "Guide"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "lowpoly-fold",
+    "section": "",
+    "text": "Folds a low poly papercraft template, traced by lowpoly-trace, back into its 3D model. Every piece is split into planar faces along its score lines, the numbered glue pairs are closed by sparse nonlinear least squares, and the gap left at each glue is reported. A glue that will not close usually means a misread number or a mis-traced line, so the fold-up is a check on the trace in 3D, not only on the sheet. The folded model also drives a local 3D viewer, and it is the input of lowpoly-unfold (generated tabs, build order, head fit, re-cut pieces).",
+    "crumbs": [
+      "Home",
+      "lowpoly-fold"
+    ]
+  },
+  {
+    "objectID": "index.html#where-it-fits",
+    "href": "index.html#where-it-fits",
+    "title": "lowpoly-fold",
+    "section": "Where it fits",
+    "text": "Where it fits\nlowpoly-fold is the fold stage of the lowpoly pipeline: it reads the traced SVG from lowpoly-trace and writes fold3d.json and an OBJ, which lowpoly-unfold reworks into a new template. See Install and Quickstart.",
+    "crumbs": [
+      "Home",
+      "lowpoly-fold"
+    ]
+  }
+]
