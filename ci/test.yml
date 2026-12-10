@@ -1,0 +1,39 @@
+# Tests, and a fold of lowpoly-trace's synthetic example, on every push and pull request.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: HI-IDN/lowpoly-trace
+          path: lowpoly-trace
+
+      - name: Install Poppler and Tesseract
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install the package
+        run: python -m pip install -e ./lowpoly-trace -e ".[dev]"
+
+      - name: Tests and a fold of the example
+        run: make check TRACE=lowpoly-trace
