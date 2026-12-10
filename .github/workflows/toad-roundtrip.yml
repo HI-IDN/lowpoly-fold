@@ -40,7 +40,13 @@ jobs:
           path: lowpoly-trace
 
       - name: Poppler, Tesseract, Cairo
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr libcairo2 fonts-dejavu-core
+        # some runners come up without the Ubuntu archive in their mirror list: retry until it is there
+        run: |
+          for i in 1 2 3 4 5; do
+            sudo apt-get update && apt-cache show tesseract-ocr > /dev/null 2>&1 && break
+            echo "Ubuntu archive not listed yet (try $i)"; sleep 15
+          done
+          sudo apt-get install -y poppler-utils tesseract-ocr libcairo2 fonts-dejavu-core
 
       - uses: actions/setup-python@v5
         with:
@@ -64,7 +70,7 @@ jobs:
         run: |
           { echo "## Toad round trip (lowpoly-trace ${TRACE_REF}, lowpoly-fold ${GITHUB_SHA::7})"; echo;
             cat bench/toad-roundtrip/results.md 2>/dev/null || echo "no results"; echo;
-            echo '```'; grep -E "fold3d --config|reads as one kind|glues:" roundtrip.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo '```'; grep -E "fold3d --config|reads as one kind|glues:" roundtrip.log 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
         if: always()
