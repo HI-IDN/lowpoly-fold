@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Helga Ingimundardóttir", email = "helgaingim@hi.is" }]
 requires-python = ">=3.10"
 dependencies = [
-    "lowpoly-trace @ git+https://github.com/HI-IDN/lowpoly-trace",
+    "lowpoly-trace>=0.3",   # not on PyPI yet: make install takes it from GitHub (or TRACE=clone)
     "matplotlib>=3.8",
     "numpy>=2.0",
     "PyYAML>=6.0",
