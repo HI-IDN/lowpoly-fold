@@ -1,1 +1,6 @@
+lowpoly-trace @ git+https://github.com/HI-IDN/lowpoly-trace
 matplotlib>=3.8
+numpy>=2.0
+PyYAML>=6.0
+scipy>=1.11
+shapely>=2.0

@@ -1,0 +1,39 @@
+---
+title: "lowpoly-fold"
+---
+
+Folds a low poly papercraft template, traced by [lowpoly-trace](https://hi-idn.github.io/lowpoly-trace/), back into its 3D model. Every
+piece is split into planar faces along its score lines, the numbered glue pairs are closed by sparse
+nonlinear least squares, and the gap left at each glue is reported. A glue that will not close
+usually means a misread number or a mis-traced line, so the fold-up is a check on the trace in 3D,
+not only on the sheet. The folded model also drives a local 3D viewer, the build order (the order to
+glue the pieces) and a head fit for masks.
+
+## Install
+
+```sh
+git clone https://github.com/HI-IDN/lowpoly-fold.git
+cd lowpoly-fold
+make install        # pip install -e .; pulls lowpoly-trace from GitHub
+```
+
+Or work from clones side by side without installing: `make TRACE=../lowpoly-trace` puts both
+`src/` folders on the Python path.
+
+## Quick start
+
+```sh
+make example        # trace lowpoly-trace's synthetic example into example/
+make                # fold it: example/fold3d.obj, fold3d.json and the glue tables
+make view           # the folded model beside the pattern, on localhost
+make assembly       # build order (assembly.json, assembly.csv)
+lowpoly-fold        # one command, one subcommand per stage
+```
+
+For your own model, trace it with lowpoly-trace first, then
+`make CONFIG=/path/to/data/<model>/<model>.yaml`.
+
+## Related
+
+- [lowpoly-trace](https://hi-idn.github.io/lowpoly-trace/): PDF template to Inkscape/Cricut SVG (required).
+- [lowpoly-unfold](https://github.com/HI-IDN/lowpoly-unfold): re-cut a template from the folded model.
