@@ -2,9 +2,7 @@
 title: "Guide"
 ---
 
-## Build order {#build-order}
-
-`make assembly` works out the order to glue the pieces from the folded model and writes `data/<project>/assembly.json` (for the viewer) and `assembly.csv` (`step`, `pieces`, `material`, `distance_mm`, `onto`, `starts_part`, `joins`). A mask is glued from the inside, so every seam needs a hand behind it, and the way in is the neck, the largest opening. The order is a sweep from the pieces farthest from the neck towards it: a piece goes on once everything farther away is on, so the part of the model between it and the neck is still open. Hair and horn tips go first and the neck rim last, so nothing has to be pushed in after its seams are out of reach. Distance is measured along the model, from piece centre to piece centre over the glued seams. Mirror twins are one step and share its number. Among pieces nearly as far as the farthest (25 mm, `--slack-mm`), one that glues onto the step just placed wins, so the build stays in one place. Far parts that do not touch yet start their own sub-assembly (`starts_part`) and are joined when the sweep reaches them (`joins`). Bowser: 89 steps, 6 of which start a part (two in the hair, one at the horns, three in the yellow). The export uses the same order for the piece numbers (`make export` computes it, no need to run `make assembly` first).
+Build order (`assembly.json`, played by the viewer's *Assemble* button), head fit and generated tabs come from [lowpoly-unfold](https://github.com/HI-IDN/lowpoly-unfold).
 
 For cutting the export on a Cricut, see [Cutting on a Cricut](https://hi-idn.github.io/lowpoly-trace/cricut.html) in the lowpoly-trace docs.
 
