@@ -36,6 +36,7 @@ INKSCAPE = "{http://www.inkscape.org/namespaces/inkscape}"
 LABEL_REACH_MM = 3.0     # as detect.py: a number further than this from every line marks none
 LENGTH_TOLERANCE_MM = 1.0  # as edges.py: a clean pair's two lines agree this well
 SNAP_MM = 0.4            # fold ends and outline corners closer than this are one vertex
+SLIT_TIP_MM = 1.5        # a tab tip traced this close beside a slit's tip, crossing its fold, is that tip
 SETTLE_MM = 0.5          # a glue still this far open after the rigid join lets its pieces bend
 MIRROR_FIT_MM = 1.0      # twins whose flat surface corners mirror within this (rms) are tied in 3D
 PIN_WEIGHT = 4.0         # a glue pinned by hand pulls this hard (an unpinned glue at most 1)
@@ -92,6 +93,7 @@ class FlatPiece:
         from shapely.geometry import LineString, Polygon
         from shapely.ops import polygonize, unary_union
 
+        self.outline = self._close_slit_tips(self.outline)
         outline = Polygon(self.outline).buffer(0)
         lines = [LineString(outline.exterior.coords)]
         for a, b, _ in self.folds:
@@ -116,6 +118,41 @@ class FlatPiece:
             self.faces.append(Face(-1, self.id, ring))
         for a, b, kind in self.folds:
             self.fold_kind[frozenset((self.vertex(a), self.vertex(b)))] = kind
+
+    def _close_slit_tips(self, outline: list[Point]) -> list[Point]:
+        """At a narrow slit (a cone seam closed by a triangular tab), the traced tab often ends a
+        hair beside the slit's tip instead of on it, so its cut side crosses its own fold and
+        splits the tab fold in two. A corner within SLIT_TIP_MM of a fold end, whose other cut
+        edge crosses a fold from that end, is that fold end."""
+        from shapely.geometry import LineString
+
+        ends = [np.asarray(p, np.float64) for a, b, _ in self.folds for p in (a, b)]
+        pts = [np.asarray(p, np.float64) for p in outline]
+        changed = True
+        while changed and len(pts) > 3:
+            changed = False
+            for i, c in enumerate(pts):
+                if any(np.hypot(*(c - e)) < SNAP_MM for e in ends):
+                    continue
+                for j in (i - 1, (i + 1) % len(pts)):
+                    tip = pts[j]
+                    if np.hypot(*(c - tip)) >= SLIT_TIP_MM or not any(np.hypot(*(tip - e)) < SNAP_MM for e in ends):
+                        continue
+                    far = pts[(2 * i - j) % len(pts)]      # c's other neighbour
+                    cut = LineString([c, far])
+                    for a, b, _ in self.folds:
+                        a, b = np.asarray(a), np.asarray(b)
+                        if np.hypot(*(a - tip)) >= SNAP_MM and np.hypot(*(b - tip)) >= SNAP_MM:
+                            continue
+                        if cut.crosses(LineString([a, b])):
+                            del pts[i]
+                            changed = True
+                            break
+                    if changed:
+                        break
+                if changed:
+                    break
+        return [tuple(map(float, p)) for p in pts]
 
     def face_edges(self, face: Face):
         n = len(face.vertices)
@@ -305,7 +342,7 @@ class Assembly:
     """Every surface vertex of every piece as its own unknown 3D point. Pieces stay apart
     and glued edges are pulled together, so an edge that cannot close shows as a gap."""
 
-    def __init__(self, pieces: list[FlatPiece]):
+    def __init__(self, pieces: list[FlatPiece], kinds_read: tuple[bool, bool] | None = None):
         self.pieces = {p.id: p for p in pieces}
         self.index: dict[tuple[str, int], int] = {}
         self.faces: list[tuple[str, list[int]]] = []       # piece, global vertex ids (ccw printed)
@@ -323,6 +360,7 @@ class Assembly:
                     self.apex[(verts[i], verts[(i + 1) % n])] = verts[(i + 2) % n]
         self.key = {g: k for k, g in self.index.items()}
         self.flat = np.array([self._flat(k) for k in self.index])
+        self.folds_read, self.tabs_read = kinds_read or fold_kinds_read(pieces)
 
     def _flat(self, key) -> np.ndarray:
         piece, v = key
@@ -343,7 +381,12 @@ class Assembly:
 
     def folds(self) -> list[tuple[int, ...]]:
         """Folds inside pieces as hinges (a, b, p, a2, b2, q, sign): the left face runs a->b
-        with corner p, the right face runs b2->a2 with corner q; sign +1 valley, -1 mountain."""
+        with corner p, the right face runs b2->a2 with corner q; sign +1 valley, -1 mountain,
+        0 when the pattern's fold kinds say nothing (see fold_kinds_read)."""
+        return [row[:6] + ((row[6] if self.folds_read else 0),) for row in self.read_folds()]
+
+    def read_folds(self) -> list[tuple[int, ...]]:
+        """As folds(), with the sign as read even where it says nothing: where to start bending."""
         rows = []
         for (a, b), p in self.apex.items():
             if a > b or (b, a) not in self.apex:
@@ -356,13 +399,14 @@ class Assembly:
 
     def seams(self, glues: list[Glue]) -> list[tuple[int, ...]]:
         """Glued edges as hinges, a meeting d and b meeting c. Pepakura draws a tab's fold in the
-        style of the fold the glued edge makes in the model, so the tab gives the seam's direction."""
+        style of the fold the glued edge makes in the model, so the tab gives the seam's direction
+        (unless every tab is drawn alike: see fold_kinds_read)."""
         rows = []
         for g in glues:
             a, b = self.vid(g.piece, g.a), self.vid(g.piece, g.b)
             c, d = self.vid(g.other, g.c), self.vid(g.other, g.d)
             kind = self.pieces[g.other].fold_kind.get(frozenset((g.c, g.d)))
-            sign = {"valley": 1, "mountain": -1}.get(kind, 0)
+            sign = {"valley": 1, "mountain": -1}.get(kind, 0) if self.tabs_read else 0
             rows.append((a, b, self.apex[(a, b)], d, c, self.apex[(c, d)], sign))
         return rows
 
@@ -395,6 +439,29 @@ class Assembly:
                     elif True in other:
                         tabs.append((pid, a, b))
         return plain, tabs
+
+
+KIND_EVIDENCE = 20       # with fewer folds (or tabs) than this, one kind throughout is believable
+
+
+def fold_kinds_read(pieces: list[FlatPiece]) -> tuple[bool, bool]:
+    """Whether the printed fold kinds say which way the model bends: (inner folds, tab folds).
+
+    A mask or figure has concave folds somewhere, so a pattern of many folds that all read as
+    one kind has been misread (e.g. the dashes of one style taken for the other): the kinds
+    only say where to start bending, and the glue decides. Pepakura draws each tab like the
+    seam it closes, so tabs of both kinds give the seams' directions; when every tab reads as
+    one kind and the inner folds do not, the template draws tabs alike (as plain tab folds),
+    and the seam directions are left to the glue too."""
+    inner, tabs = collections.Counter(), collections.Counter()
+    for piece in pieces:
+        tab_edges = {frozenset(e) for f in piece.faces if f.tab for e in piece.face_edges(f)}
+        for key, kind in piece.fold_kind.items():
+            (tabs if key in tab_edges else inner)[kind] += 1
+    total = inner + tabs
+    folds_read = len(total) > 1 or sum(total.values()) < KIND_EVIDENCE
+    tabs_read = folds_read and (len(tabs) > 1 or len(inner) < 2 or sum(tabs.values()) < KIND_EVIDENCE)
+    return folds_read, tabs_read
 
 
 # -- solver -----------------------------------------------------------------------
@@ -642,7 +709,7 @@ class Grower:
         for k, f in enumerate(faces):
             for i in range(len(f)):
                 edge_face[(f[i], f[(i + 1) % len(f)])] = k
-        kinds = {(int(h[0]), int(h[1])): int(h[6]) for h in self.s.hinge if h[0] == h[3] and h[1] == h[4]}
+        kinds = {(int(h[0]), int(h[1])): int(h[6]) for h in self.asm.read_folds()}
         pose = {0: (np.eye(3), np.zeros(3))}      # face -> rotation, shift taking flat to folded
         queue = [0]
         while queue:
@@ -1062,20 +1129,25 @@ def read_pieces(svg: Path) -> list[FlatPiece]:
         tab_overrides = json.loads(overrides_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         tab_overrides = {}
-    confirmed = {}
+    confirmed, traced = {}, {}
     config = svg.with_suffix('.yaml')
     table = svg.with_name('edge-numbers.csv')
-    if config.is_file() and table.is_file():
-        import yaml
-        records = yaml.safe_load(config.read_text(encoding='utf-8')).get('export', {}).get('confirmed_joins', [])
-        identities = {(piece, str(r['number'])) for r in records for piece in r['pieces']}
+    if table.is_file():
+        identities = set()
+        if config.is_file():
+            import yaml
+            records = (yaml.safe_load(config.read_text(encoding='utf-8')) or {}).get('export', {}).get('confirmed_joins', [])
+            identities = {(piece, str(r['number'])) for r in records for piece in r['pieces']}
         with table.open(newline='', encoding='utf-8') as handle:
             for row in csv.DictReader(handle):
                 if (row['piece'], row['number']) in identities:
                     confirmed.setdefault(row['piece'], []).append(row)
+                else:
+                    traced.setdefault(row['piece'], []).append(row)
     for piece in pieces:
         piece.split_faces()
         piece.mark_labels()
+        _apply_traced_edges(piece, traced.get(piece.id, []))
         _apply_confirmed_edges(piece, confirmed.get(piece.id, []))
         piece.mark_tabs()
     twins = MirrorTwins.read(svg.with_name("mirror-mismatches.csv"))
@@ -1097,6 +1169,45 @@ def read_pieces(svg: Path) -> list[FlatPiece]:
                     label.tab = override
     _drop_stale_tab_overrides(pieces, marked, twins)
     return pieces
+
+
+TRACED_LINE_MM = 2.0     # a traced line whose ends are this close to a face edge's corners is that edge
+TRACED_LABEL_MM = 1.0    # a table row is the label whose centre is this close to its position
+
+
+def _edge_for_line(piece: FlatPiece, line_mm: str) -> tuple[int, int] | None:
+    """The face edge whose corners the traced line (page mm) runs between, or None."""
+    values = [float(v) for v in line_mm.split()]
+    if len(values) != 4:
+        return None
+    a, b = np.asarray(values[:2]) + piece.page_origin, np.asarray(values[2:]) + piece.page_origin
+
+    def gap(edge):
+        p, q = (piece.points[v] for v in edge)
+        return min(max(np.linalg.norm(p - a), np.linalg.norm(q - b)), max(np.linalg.norm(p - b), np.linalg.norm(q - a)))
+    edges = list({tuple(sorted(edge)) for face in piece.faces for edge in piece.face_edges(face)})
+    edge = min(edges, key=gap) if edges else None
+    return edge if edge is not None and gap(edge) <= TRACED_LINE_MM else None
+
+
+def _apply_traced_edges(piece: FlatPiece, records: list[dict]) -> None:
+    """The line the trace tied each number to (edge-numbers.csv) outranks the label-position
+    guess: at a narrow slit, a cone seam or an eye opening the nearest line to a number is often
+    the other side of the gap. A row whose line no longer matches a face edge, or whose label
+    cannot be found, leaves the guess as it is."""
+    for row in records:
+        if row.get('side') not in ('edge', 'tab') or not row.get('line_mm'):
+            continue
+        edge = _edge_for_line(piece, row['line_mm'])
+        try:
+            at = np.array([float(row['x_mm']), float(row['y_mm'])]) + piece.page_origin
+        except (KeyError, TypeError, ValueError):
+            continue
+        labels = [label for label in piece.labels
+                  if label.text == row['number'] and np.linalg.norm(label.centre - at) <= TRACED_LABEL_MM]
+        if edge is None or len(labels) != 1:
+            continue
+        labels[0].edge, labels[0].tab = edge, row['side'] == 'tab'
 
 
 def _apply_confirmed_edges(piece: FlatPiece, records: list[dict]) -> None:
@@ -1217,6 +1328,10 @@ class Reconstruction:
         glues, status = GlueFinder(self.pieces, GlueFinder.confirmed_pairs(self.svg)).find()
         self.log(f"{len(self.pieces)} pieces, {len(self.asm.faces)} faces; numbers: "
                  + ", ".join(f"{n} {s}" for s, n in status.most_common()))
+        if not self.asm.folds_read:
+            self.log("every fold reads as one kind: mountain/valley misread? folds start bent as read, the glue decides")
+        elif not self.asm.tabs_read:
+            self.log("every tab fold reads as one kind: the tabs do not say which way their seams bend")
         self.proposed: set[int] = set()
         solver = FoldSolver(self.asm, glues)
         grower = Grower(solver, gape_mm=self.gape, verbose=self.verbose)
@@ -1391,7 +1506,7 @@ class Reconstruction:
 
             piece_set = set(component["pieces"])
             local_pieces = [piece for piece in self.pieces if piece.id in piece_set]
-            local_asm = Assembly(local_pieces)
+            local_asm = Assembly(local_pieces, (self.asm.folds_read, self.asm.tabs_read))
             local_global = [self.asm.vid(*local_asm.key[j]) for j in range(len(local_asm.key))]
             local_glue_global = [j for j, glue in enumerate(glues)
                                  if glue.piece in piece_set and glue.other in piece_set]

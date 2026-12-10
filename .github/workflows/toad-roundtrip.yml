@@ -1,0 +1,87 @@
+# The toad round trip with this branch's fold: lowpoly-trace prints its shipped toad mesh
+# (bench/toad/toad.obj) as a template PDF and a mislabelled copy, traces both, and this
+# lowpoly-fold folds both back; bench/roundtrip.py compares each with the original mesh.
+# The table is in the run summary, renders and fold outputs in the `toad-roundtrip` artifact.
+# `trace_ref`: the lowpoly-trace branch or tag with the benchmark (bench/objtemplate.py).
+# Until HI-IDN/lowpoly-trace#3 is merged that is claude/objtemplate-print; then main.
+name: Toad round trip
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'pyproject.toml'
+      - '.github/workflows/toad-roundtrip.yml'
+  workflow_dispatch:
+    inputs:
+      trace_ref:
+        description: lowpoly-trace branch or tag to take the toad benchmark from
+        default: claude/objtemplate-print
+
+permissions:
+  contents: read
+
+env:
+  TRACE_REF: ${{ inputs.trace_ref || 'claude/objtemplate-print' }}
+
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: lowpoly-fold
+
+      - uses: actions/checkout@v4
+        with:
+          repository: HI-IDN/lowpoly-trace
+          ref: ${{ env.TRACE_REF }}
+          path: lowpoly-trace
+
+      - name: Poppler, Tesseract, Cairo
+        # some runners come up without the Ubuntu archive in their mirror list: retry until it is there
+        run: |
+          for i in 1 2 3 4 5; do
+            sudo apt-get update && apt-cache show tesseract-ocr > /dev/null 2>&1 && break
+            echo "Ubuntu archive not listed yet (try $i)"; sleep 15
+          done
+          sudo apt-get install -y poppler-utils tesseract-ocr libcairo2 fonts-dejavu-core
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lowpoly-trace (${{ env.TRACE_REF }}) and this lowpoly-fold
+        run: python -m pip install -e "./lowpoly-trace[bench]" pypdf matplotlib -e ./lowpoly-fold
+
+      - name: Template, mislabelled copy, trace both (make toad)
+        working-directory: lowpoly-trace
+        run: make toad PYTHON=python
+
+      - name: Fold both back and compare (make roundtrip)
+        working-directory: lowpoly-trace
+        shell: bash
+        run: make roundtrip PYTHON=python 2>&1 | tee roundtrip.log
+
+      - name: Summary
+        if: always()
+        working-directory: lowpoly-trace
+        run: |
+          { echo "## Toad round trip (lowpoly-trace ${TRACE_REF}, lowpoly-fold ${GITHUB_SHA::7})"; echo;
+            cat bench/toad-roundtrip/results.md 2>/dev/null || echo "no results"; echo;
+            echo '```'; grep -E "fold3d --config|reads as one kind|glues:" roundtrip.log 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toad-roundtrip
+          path: |
+            lowpoly-trace/bench/toad-roundtrip/
+            lowpoly-trace/bench/toad/fold3d-glue.csv
+            lowpoly-trace/bench/toad/fold3d-inspect.csv
+            lowpoly-trace/bench/toad/fold3d.obj
+            lowpoly-trace/bench/toad-flawed/fold3d-glue.csv
+            lowpoly-trace/bench/toad-flawed/fold3d.obj
+          if-no-files-found: warn

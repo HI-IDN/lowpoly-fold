@@ -8,6 +8,12 @@ For cutting the export on a Cricut, see [Cutting on a Cricut](https://hi-idn.git
 
 Re-cutting pieces from the folded mesh lives in [lowpoly-unfold](https://github.com/HI-IDN/lowpoly-unfold).
 
+## What the fold trusts from the trace {#trust}
+
+- **Edge numbers.** Each number glues the line the trace tied it to (`edge-numbers.csv`, column `line_mm`); the nearest line to the number is only the fallback. At a narrow slit (a cone seam, an eye opening) the nearest line is often the other side of the gap.
+- **Slit tips.** A tab tip traced within 1.5 mm beside a slit's tip, so that the tab's cut crosses its own fold, is moved onto the tip. A slit traced *short* (the trace's *cut runs past the corner* check) cannot be fixed here: that cone will not close, and its glues are let go.
+- **Mountain and valley.** When every fold of a pattern (at least 20) reads as one kind, the dashes were misread: folds start bent as read, but the glue decides which way each one goes, and none is reported as bent the wrong way. When every tab reads as one kind but the inner folds do not, the template draws tabs alike (not as the seam they close, as Pepakura does), so seams are left to the glue too. The log says which applies.
+
 ## 3D viewer and Piece Review {#viewer}
 
 `app/fold3d-viewer.html` shows the folded model (`fold3d.json`) beside the flat pattern; picking a face in 3D shows that piece, cropped from its page when scans are available, and picking a piece in 2D lights up its faces. The models repository serves it with `make review MODEL=<model>` (local, with saving) and puts a read-only copy on its unlisted site with `make site`.
