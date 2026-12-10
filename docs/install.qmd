@@ -1,0 +1,15 @@
+---
+title: "Install"
+---
+
+
+```sh
+git clone https://github.com/HI-IDN/lowpoly-fold.git
+cd lowpoly-fold
+make install        # pip install -e .; pulls lowpoly-trace from GitHub
+```
+
+Or work from clones side by side without installing: `make TRACE=../lowpoly-trace` puts both
+`src/` folders on the Python path.
+
+Python 3.10 or newer. To run the whole pipeline instead, install the [lowpoly](https://hi-idn.github.io/lowpoly/install.html) umbrella.

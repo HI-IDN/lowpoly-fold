@@ -1,0 +1,17 @@
+title: lowpoly-fold
+description: "Fold a traced low poly papercraft template back into its 3D model and check every glue."
+repo: lowpoly-fold
+navbar:
+  - Home: index.qmd
+  - Install: install.qmd
+  - Quickstart: quickstart.qmd
+  - Guide: usage.qmd
+  - Reference: reference.qmd
+sidebar:
+  - index.qmd
+  - section: Getting started
+    contents: [install.qmd, quickstart.qmd]
+  - section: Guide
+    contents: [usage.qmd]
+  - section: Reference
+    contents: [reference.qmd]
