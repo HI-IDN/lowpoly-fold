@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lowpoly-fold"
 dynamic = ["version"]
-description = "Fold a traced low poly papercraft template back into its 3D model: glue check, viewer, build order, head fit."
+description = "Fold a traced low poly papercraft template back into its 3D model: glue check and 3D viewer."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

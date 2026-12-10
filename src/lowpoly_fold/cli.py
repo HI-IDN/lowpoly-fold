@@ -11,8 +11,6 @@ from . import __version__
 STAGES = {
     "fold3d": ("fold3d", "fold the traced pieces into a 3D model"),
     "glueplan": ("glueplan", "glue plan per cardstock unit, in seconds, no fold"),
-    "assembly": ("assembly", "build order from the folded model"),
-    "headfit": ("headfit", "fit the folded mask to a head mesh"),
 }
 
 

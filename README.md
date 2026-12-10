@@ -1,6 +1,6 @@
 # lowpoly-fold
 
-Folds a low poly papercraft template, traced by [lowpoly-trace](https://github.com/HI-IDN/lowpoly-trace), back into its 3D model: every glue pair is closed and its gap reported (a check on the trace in 3D), with a local 3D viewer, the build order and a head fit for masks.
+Folds a low poly papercraft template, traced by [lowpoly-trace](https://github.com/HI-IDN/lowpoly-trace), back into its 3D model: every glue pair is closed and its gap reported (a check on the trace in 3D), with a local 3D viewer. The folded model (`fold3d.json`, OBJ) is the input of [lowpoly-unfold](https://github.com/HI-IDN/lowpoly-unfold) (generated tabs, build order, head fit, re-cut pieces).
 
 ```sh
 make install   # pip install -e .; pulls lowpoly-trace from GitHub
@@ -10,13 +10,13 @@ make view      # the folded model beside the pattern, on localhost
 lowpoly-fold   # one command, one subcommand per stage
 ```
 
-Docs: <https://hi-idn.github.io/lowpoly-fold/> (built from `docs/`). Re-cutting a template from the folded model is in [lowpoly-unfold](https://github.com/HI-IDN/lowpoly-unfold).
+Docs: <https://hi-idn.github.io/lowpoly-fold/> (built from `docs/`). 
 
 This repository was split out of `lowpoly-pdf2svg` (December 2026), with its git history.
 
 ## Licence
 
-Code: [MIT](LICENSE). Docs: [CC BY 4.0](LICENSE-docs). The head mesh in `assets/head/` is the MakeHuman base mesh (CC0).
+Code: [MIT](LICENSE). Docs: [CC BY 4.0](LICENSE-docs).
 
 ## Credit
 
