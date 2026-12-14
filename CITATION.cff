@@ -1,0 +1,21 @@
+# Citation metadata (https://citation-file-format.github.io/). GitHub shows it as "Cite this repository".
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "lowpoly-fold"
+abstract: >-
+  Folds a traced low poly papercraft template back into its 3D model: every glue pair is
+  closed and its gap reported, as a 3D check on the trace.
+authors:
+  - given-names: "Helga"
+    family-names: "Ingimundardóttir"
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/HI-IDN/lowpoly-fold"
+url: "https://hi-idn.github.io/lowpoly-fold/"
+keywords:
+  - papercraft
+  - low-poly
+  - folding
+  - 3d-reconstruction
+  - mesh
