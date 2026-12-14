@@ -2,8 +2,8 @@
 # (bench/toad/toad.obj) as a template PDF and a mislabelled copy, traces both, and this
 # lowpoly-fold folds both back; bench/roundtrip.py compares each with the original mesh.
 # The table is in the run summary, renders and fold outputs in the `toad-roundtrip` artifact.
-# `trace_ref`: the lowpoly-trace branch or tag with the benchmark (bench/objtemplate.py).
-# Until HI-IDN/lowpoly-trace#3 is merged that is claude/objtemplate-print; then main.
+# `trace_ref`: the lowpoly-trace branch or tag with the benchmark (bench/objtemplate.py),
+# main by default.
 name: Toad round trip
 
 on:
@@ -16,13 +16,13 @@ on:
     inputs:
       trace_ref:
         description: lowpoly-trace branch or tag to take the toad benchmark from
-        default: claude/objtemplate-print
+        default: main
 
 permissions:
   contents: read
 
 env:
-  TRACE_REF: ${{ inputs.trace_ref || 'claude/objtemplate-print' }}
+  TRACE_REF: ${{ inputs.trace_ref || 'main' }}
 
 jobs:
   roundtrip:
